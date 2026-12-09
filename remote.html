@@ -26,6 +26,8 @@ header b{font-size:1.3rem;background:linear-gradient(90deg,var(--a1),var(--a2));
 .row button{height:3.6rem;border-radius:1.1rem;border:1px solid rgba(255,255,255,.1);background:var(--card);color:var(--text);font:inherit;font-size:.85rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem}
 .row button span{font-size:1.25rem;line-height:1}
 .row .lv{color:var(--live)}
+.nums button{height:3rem;font-size:1.25rem;font-weight:700}
+.nums button span{font-size:1rem}
 .type{display:flex;gap:.6rem}
 .type input{flex:1;min-width:0;height:3.2rem;border-radius:1rem;border:1px solid rgba(255,255,255,.14);background:#0E0C1F;color:var(--text);padding:0 1rem;font:inherit;font-size:1rem}
 .type button{height:3.2rem;padding:0 1.2rem;border-radius:1rem;border:0;background:linear-gradient(90deg,var(--a1),var(--a2));color:#fff;font:inherit;font-weight:700}
@@ -52,7 +54,12 @@ small.n{color:var(--muted);line-height:1.6;text-align:center}
     <button data-k="chup"><span>＋</span>قناة</button>
     <button data-k="chdown"><span>－</span>قناة</button>
     <button data-k="live" class="lv"><span>●</span>المباشر</button>
-    <button data-k="ok"><span>✓</span>اختيار</button>
+    <button data-k="recall"><span>↺</span>آخر قناة</button>
+  </div>
+  <div class="row nums">
+    <button data-k="d1">1</button><button data-k="d2">2</button><button data-k="d3">3</button><button data-k="guide"><span>▤</span>الدليل</button>
+    <button data-k="d4">4</button><button data-k="d5">5</button><button data-k="d6">6</button><button data-k="d0">0</button>
+    <button data-k="d7">7</button><button data-k="d8">8</button><button data-k="d9">9</button><button data-k="ok"><span>✓</span>OK</button>
   </div>
   <form class="type" id="tf" autocomplete="off">
     <input id="tx" placeholder="اكتب هنا وهيظهر على الشاشة" enterkeyhint="send" autocapitalize="off" spellcheck="false">
