@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07060F">
+<title>ريموت Wavy</title>
+<style>
+:root{--bg:#07060F;--card:#14112A;--text:#F4F2FF;--muted:#A9A4C7;--a1:#7C4DFF;--a2:#D63BFF;--live:#FF4060;--ok:#7BE4C6;--warm:#FFC48A}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:radial-gradient(ellipse 80% 50% at 50% 0%,rgba(124,77,255,.28),transparent 70%),var(--bg);color:var(--text);font-family:Cairo,"Segoe UI",Tahoma,system-ui,sans-serif;min-height:100%;user-select:none;-webkit-user-select:none}
+main{max-width:26rem;margin:0 auto;padding:1rem 1.25rem 2rem;display:flex;flex-direction:column;gap:1.1rem}
+header{display:flex;align-items:center;justify-content:space-between}
+header b{font-size:1.3rem;background:linear-gradient(90deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.st{font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:.4rem}
+.st i{width:.6rem;height:.6rem;border-radius:50%;background:#666}
+.st.on i{background:var(--ok);box-shadow:0 0 .6rem var(--ok)}
+.st.wait i{background:var(--warm)}
+.pad{position:relative;width:min(78vw,19rem);aspect-ratio:1;margin:.5rem auto;border-radius:50%;background:linear-gradient(145deg,#1B1736,#100E22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 1rem 3rem rgba(0,0,0,.5)}
+.pad button{position:absolute;border:0;background:none;color:var(--text);font-size:1.6rem;display:grid;place-items:center}
+.pad .u{top:0;left:30%;width:40%;height:30%}.pad .d{bottom:0;left:30%;width:40%;height:30%}
+.pad .l{left:0;top:30%;width:30%;height:40%}.pad .r{right:0;top:30%;width:30%;height:40%}
+.pad .ok{top:30%;left:30%;width:40%;height:40%;border-radius:50%;background:linear-gradient(135deg,var(--a1),var(--a2));font-weight:800;font-size:1.2rem;box-shadow:0 .5rem 1.5rem rgba(124,77,255,.45)}
+.pad button:active,.row button:active{transform:scale(.93);filter:brightness(1.3)}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem}
+.row button{height:3.6rem;border-radius:1.1rem;border:1px solid rgba(255,255,255,.1);background:var(--card);color:var(--text);font:inherit;font-size:.85rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem}
+.row button span{font-size:1.25rem;line-height:1}
+.row .lv{color:var(--live)}
+.type{display:flex;gap:.6rem}
+.type input{flex:1;min-width:0;height:3.2rem;border-radius:1rem;border:1px solid rgba(255,255,255,.14);background:#0E0C1F;color:var(--text);padding:0 1rem;font:inherit;font-size:1rem}
+.type button{height:3.2rem;padding:0 1.2rem;border-radius:1rem;border:0;background:linear-gradient(90deg,var(--a1),var(--a2));color:#fff;font:inherit;font-weight:700}
+small.n{color:var(--muted);line-height:1.6;text-align:center}
+.bad{padding:2rem 1rem;text-align:center;color:var(--muted)}
+.bad input{margin-top:1rem;width:100%;height:3.2rem;border-radius:1rem;border:1px solid rgba(255,255,255,.14);background:#0E0C1F;color:var(--text);text-align:center;font-size:1.3rem;letter-spacing:.2em}
+</style>
+</head>
+<body>
+<main id="app">
+  <header><b>Wavy · ريموت</b><span class="st wait" id="st"><i></i><span id="stt">جاري الاتصال…</span></span></header>
+  <div class="pad">
+    <button class="u" data-k="up" aria-label="فوق">▲</button>
+    <button class="r" data-k="right" aria-label="يمين">▶</button>
+    <button class="ok" data-k="ok">OK</button>
+    <button class="l" data-k="left" aria-label="شمال">◀</button>
+    <button class="d" data-k="down" aria-label="تحت">▼</button>
+  </div>
+  <div class="row">
+    <button data-k="back"><span>↩</span>رجوع</button>
+    <button data-k="home"><span>⌂</span>الرئيسية</button>
+    <button data-k="play"><span>⏯</span>تشغيل</button>
+    <button data-k="search"><span>⌕</span>بحث</button>
+    <button data-k="chup"><span>＋</span>قناة</button>
+    <button data-k="chdown"><span>－</span>قناة</button>
+    <button data-k="live" class="lv"><span>●</span>المباشر</button>
+    <button data-k="ok"><span>✓</span>اختيار</button>
+  </div>
+  <form class="type" id="tf" autocomplete="off">
+    <input id="tx" placeholder="اكتب هنا وهيظهر على الشاشة" enterkeyhint="send" autocapitalize="off" spellcheck="false">
+    <button type="submit">إرسال</button>
+  </form>
+  <small class="n">اختار خانة الكتابة على الشاشة الأول (زي البحث)، وبعدين اكتب هنا. متكتبش باسوردات من هنا.</small>
+</main>
+<script>
+(function () {
+  'use strict';
+  var BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  try { var q = new URLSearchParams(location.search).get('brokers'); if (q) BROKERS = q.split(','); } catch (e) {}
+  var code = (location.hash || '').replace('#', '').toLowerCase();
+  try { if (code) localStorage.setItem('wavy.rc', code); else code = localStorage.getItem('wavy.rc') || ''; } catch (e) {}
+  if (!/^[a-z0-9]{10}$/.test(code)) {
+    document.getElementById('app').innerHTML = '<div class="bad">صوّر الكود اللي ظاهر على الشاشة<br>(الإعدادات › المشغل › الموبايل كريموت)<br>أو اكتب الكود هنا:<input id="cin" maxlength="11" dir="ltr" autocomplete="off"></div>';
+    var cin = document.getElementById('cin');
+    cin.addEventListener('input', function () { var c = cin.value.replace(/\s/g, '').toLowerCase(); if (/^[a-z0-9]{10}$/.test(c)) { location.hash = c; location.reload(); } });
+    return;
+  }
+  var enc = function (s) { return new TextEncoder().encode(s); };
+  var str = function (s) { var b = enc(s), o = new Uint8Array(b.length + 2); o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2); return o; };
+  function pack(type, parts) {
+    var n = 0; parts.forEach(function (p) { n += p.length; });
+    var len = [], x = n; do { var d = x % 128; x = Math.floor(x / 128); if (x > 0) d |= 128; len.push(d); } while (x > 0);
+    var out = new Uint8Array(1 + len.length + n); out[0] = type; out.set(len, 1); var o = 1 + len.length;
+    parts.forEach(function (p) { out.set(p, o); o += p.length; }); return out;
+  }
+  var TV = 'wavy-iptv/r/' + code + '/tv', PH = 'wavy-iptv/r/' + code + '/ph';
+  var links = [], lastHi = 0, tvName = '';
+  function Link(url) {
+    var L = { ok: false, ws: null, wait: 1500, buf: new Uint8Array(0) };
+    function go() {
+      var ws; try { ws = new WebSocket(url, 'mqtt'); } catch (e) { return later(); }
+      L.ws = ws; ws.binaryType = 'arraybuffer';
+      ws.onopen = function () { ws.send(pack(0x10, [str('MQTT'), new Uint8Array([4, 2, 0, 60]), str('wph' + Math.random().toString(36).slice(2, 12))])); };
+      ws.onmessage = function (e) { data(new Uint8Array(e.data)); };
+      ws.onclose = ws.onerror = function () { if (L.ws !== ws) return; L.ws = null; L.ok = false; clearInterval(L.ping); paint(); later(); };
+    }
+    function later() { setTimeout(go, L.wait); L.wait = Math.min(L.wait * 2, 30000); }
+    function data(c) {
+      var b = new Uint8Array(L.buf.length + c.length); b.set(L.buf); b.set(c, L.buf.length); L.buf = b;
+      for (;;) {
+        var a = L.buf; if (a.length < 2) return;
+        var mul = 1, len = 0, i = 1, d;
+        do { if (i >= a.length) return; d = a[i++]; len += (d & 127) * mul; mul *= 128; } while (d & 128);
+        if (a.length < i + len) return;
+        var type = a[0] >> 4, body = a.subarray(i, i + len); L.buf = a.slice(i + len);
+        if (type === 2 && body[1] === 0) {
+          L.ok = true; L.wait = 1500;
+          L.ws.send(pack(0x82, [new Uint8Array([0, 1]), str(PH), new Uint8Array([0])]));
+          L.ping = setInterval(function () { try { L.ws.send(new Uint8Array([0xC0, 0])); } catch (e) {} }, 45000);
+          setTimeout(hello, 300); paint();
+        } else if (type === 3) {
+          var tl = (body[0] << 8) | body[1], p = 2 + tl; if ((a[0] >> 1) & 3) p += 2;
+          try { var m = JSON.parse(new TextDecoder().decode(body.subarray(p))); if (m.hi) { lastHi = Date.now(); tvName = m.hi; paint(); } } catch (e) {}
+        }
+      }
+    }
+    L.pub = function (msg) { if (!L.ok) return false; try { L.ws.send(pack(0x30, [str(TV), enc(msg)])); return true; } catch (e) { return false; } };
+    go(); return L;
+  }
+  BROKERS.forEach(function (u) { links.push(Link(u)); });
+  var seq = 0, sid = Math.random().toString(36).slice(2, 8);
+  function send(o) { o.id = sid + (++seq); var s = JSON.stringify(o), sent = false; links.forEach(function (l) { if (l.pub(s)) sent = true; }); if (!sent) paint(true); return sent; }
+  function hello() { send({ hello: 1 }); }
+  setInterval(hello, 20000);
+  var NAMES = { webos: 'شاشة LG', tizen: 'شاشة سامسونج', android: 'أندرويد', desktop: 'الكمبيوتر', web: 'المتصفح' };
+  function paint(fail) {
+    var st = document.getElementById('st'), t = document.getElementById('stt');
+    var net = links.some(function (l) { return l.ok; }), tv = Date.now() - lastHi < 45000;
+    st.className = 'st ' + (tv ? 'on' : net ? 'wait' : '');
+    t.textContent = tv ? 'متوصل · ' + (NAMES[tvName] || tvName) : net ? 'مستني الشاشة… افتح Wavy' : fail ? 'مفيش اتصال بالإنترنت' : 'جاري الاتصال…';
+  }
+  setInterval(paint, 5000);
+  // hold an arrow to keep moving
+  var rep = null;
+  function stop() { clearTimeout(rep); clearInterval(rep); rep = null; }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-k]'), function (b) {
+    var k = b.getAttribute('data-k'), arrow = /^(up|down|left|right)$/.test(k);
+    b.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); send({ k: k }); if (navigator.vibrate) navigator.vibrate(12);
+      if (arrow) { stop(); rep = setTimeout(function () { rep = setInterval(function () { send({ k: k }); }, 160); }, 450); }
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { b.addEventListener(ev, stop); });
+  });
+  var tx = document.getElementById('tx'), tt = null;
+  tx.addEventListener('input', function () { clearTimeout(tt); tt = setTimeout(function () { send({ text: tx.value }); }, 250); });
+  document.getElementById('tf').addEventListener('submit', function (e) { e.preventDefault(); clearTimeout(tt); send({ text: tx.value, go: 1 }); tx.blur(); });
+})();
+</script>
+</body>
+</html>
